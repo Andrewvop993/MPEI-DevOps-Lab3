@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description"
+    content="Выберите московские события, массово измените цены на сумму или процент и примените изменения с предпросмотром.">
+  <title>Московские события — массовое изменение цен</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#events-heading">К списку событий</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Московские события — главная">
+      <span class="brand-mark" aria-hidden="true">м.</span>
+      <span>московские<span class="brand-second">события</span></span>
+    </a>
+    <span class="topbar-label">КАТАЛОГ / ЦЕНЫ</span>
+    <span id="connection" class="connection"><span class="dot"></span><span
+        id="connection-text">Подключение…</span></span>
+  </header>
+
+  <main class="page">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">ВЫБЕРИТЕ. ПЕРЕСЧИТАЙТЕ. ПРИМЕНИТЕ.</p>
+        <h1>Новые цены в один шаг<span class="accent">.</span></h1>
+        <p class="intro-text">Отметьте события, задайте сумму или процент и проверьте результат до сохранения.</p>
+      </div>
+      <div class="format-stamp" aria-hidden="true"><span>₽</span>PRICE<span class="stamp-small">МАССОВОЕ
+          ИЗМЕНЕНИЕ</span></div>
+    </div>
+
+    <noscript>
+      <p class="error-banner">Для загрузки событий и изменения цен включите JavaScript в браузере.</p>
+    </noscript>
+    <div id="error-banner" class="error-banner" role="alert" hidden>
+      <span id="error-message"></span><button id="retry" type="button" class="button small">Повторить</button>
+    </div>
+
+    <div class="workspace">
+      <section class="panel events-panel" aria-labelledby="events-heading">
+        <div class="panel-heading">
+          <div class="section-title"><span class="step">01</span>
+            <h2 id="events-heading">Выберите события</h2>
+          </div>
+          <span id="result-count" class="muted">Загрузка…</span>
+        </div>
+
+        <form id="filters" class="filters" role="search">
+          <div class="search-row">
+            <label class="search-field"><span class="visually-hidden">Поиск по названию и описанию</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 5 5" />
+              </svg>
+              <input id="query" name="q" type="search" maxlength="250" placeholder="Название или описание события"
+                autocomplete="off">
+            </label>
+            <button type="submit" class="button">Найти</button>
+          </div>
+          <div class="filter-row">
+            <label><span>Категория</span><select id="genre" name="genre_code">
+                <option value="">Все категории</option>
+              </select></label>
+            <label><span>Статус</span><select id="status" name="status">
+                <option value="">Все статусы</option>
+                <option value="published">Опубликовано</option>
+                <option value="draft">Черновик</option>
+                <option value="cancelled">Отменено</option>
+                <option value="archived">В архиве</option>
+              </select></label>
+            <label><span>Сортировка</span><select id="sort" name="sort">
+                <option value="starts_at">Сначала ранние</option>
+                <option value="-starts_at">Сначала поздние</option>
+                <option value="title">По названию</option>
+                <option value="price_rub">Сначала дешевле</option>
+                <option value="-price_rub">Сначала дороже</option>
+              </select></label>
+            <button id="reset-filters" type="button" class="text-button reset-filters">Сбросить</button>
+          </div>
+          <div class="quick-filters" id="quick-filters"></div>
+        </form>
+
+        <div class="list-toolbar">
+          <div class="view-switch" aria-label="Режим списка">
+            <button id="all-view" type="button" aria-pressed="true">Все события</button>
+            <button id="selected-view" type="button" aria-pressed="false">Выбранные <span
+                id="selected-badge">0</span></button>
+          </div>
+          <button id="clear-selection" type="button" class="text-button" disabled>Снять выбор</button>
+        </div>
+
+        <div id="events-scroll" class="table-scroll" tabindex="0" role="region"
+          aria-label="Таблица событий, прокручивается по горизонтали">
+          <table class="events-table">
+            <thead>
+              <tr>
+                <th class="check-cell"><input id="select-page" type="checkbox"
+                    aria-label="Выбрать все события на этой странице" disabled></th>
+                <th scope="col">Событие</th>
+                <th scope="col">Дата · МСК</th>
+                <th scope="col">Цена</th>
+                <th scope="col">Статус</th>
+              </tr>
+            </thead>
+            <tbody id="events-body">
+              <tr>
+                <td colspan="5" class="empty-state">Загружаем события…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <label class="page-size-label">На странице <select id="page-size">
+              <option>10</option>
+              <option>25</option>
+              <option>50</option>
+              <option>100</option>
+            </select></label>
+          <span id="page-info" class="muted">—</span>
+          <div class="page-controls"><button id="prev-page" class="button small" type="button" disabled
+              aria-label="Предыдущая страница">←</button><button id="next-page" class="button small" type="button"
+              disabled aria-label="Следующая страница">→</button></div>
+        </div>
+        <p class="selection-note">Выбор сохраняется между страницами и при изменении фильтров.</p>
+      </section>
+
+      <aside class="panel pricing-panel" aria-labelledby="pricing-heading">
+        <div class="panel-heading">
+          <div class="section-title"><span class="step">02</span>
+            <h2 id="pricing-heading">Измените цены</h2>
+          </div>
+        </div>
+        <div class="pricing-content">
+          <fieldset class="mode-fieldset">
+            <legend>Способ</legend>
+            <label class="radio-label"><input type="radio" name="mode" value="amount">Сумма, ₽</label>
+            <label class="radio-label"><input type="radio" name="mode" value="percent" checked>Процент, %</label>
+          </fieldset>
+
+          <label class="field" id="amount-field">
+            <span>Сумма, ₽</span>
+            <input id="amount" type="number" min="0" step="1" value="500" inputmode="numeric">
+          </label>
+          <label class="field" id="percent-field">
+            <span>Процент</span>
+            <input id="percent" type="number" min="0" max="1000" step="1" value="10" inputmode="decimal">
+          </label>
+
+          <fieldset class="mode-fieldset">
+            <legend>Направление</legend>
+            <label class="radio-label"><input type="radio" name="direction" value="-1" checked>Снизить</label>
+            <label class="radio-label"><input type="radio" name="direction" value="1">Повысить</label>
+          </fieldset>
+
+          <p id="apply-hint" class="export-hint">Сначала выберите хотя бы одно событие.</p>
+          <button id="dry-run" type="button" class="button wide" disabled>Проверить на сервере</button>
+          <button id="apply" type="button" class="download-button" disabled>Применить к выбранным</button>
+
+          <div id="progress" class="progress-block" hidden>
+            <div class="progress-track">
+              <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <p id="progress-text" class="muted">Готовим запрос…</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="panel preview-panel" aria-labelledby="preview-heading">
+      <div class="panel-heading">
+        <div class="section-title"><span class="step">03</span>
+          <h2 id="preview-heading">Предпросмотр</h2>
+        </div>
+        <span id="preview-caption" class="muted">Было → станет</span>
+      </div>
+      <div id="preview-empty" class="preview-empty">
+        <span class="preview-icon" aria-hidden="true">₽</span>
+        <p>Здесь появится результат</p>
+        <span>Отметьте события и задайте операцию — увидите новые цены до сохранения.</span>
+      </div>
+      <div id="preview-scroll" class="table-scroll" tabindex="0" role="region" aria-label="Предпросмотр изменения цен"
+        hidden>
+        <table id="preview-table" class="preview-table">
+          <thead>
+            <tr>
+              <th scope="col">Событие</th>
+              <th scope="col">Было</th>
+              <th scope="col">Станет</th>
+            </tr>
+          </thead>
+          <tbody id="preview-body"></tbody>
+        </table>
+      </div>
+      <div class="summary-grid">
+        <div><strong id="summary-count">0</strong><span>изменится</span></div>
+        <div><strong id="summary-before">0 ₽</strong><span>суммарно было</span></div>
+        <div><strong id="summary-after">0 ₽</strong><span>суммарно станет</span></div>
+        <div><strong id="summary-delta">0 ₽</strong><span>разница</span></div>
+        <div><strong id="summary-free">0</strong><span>станет бесплатными</span></div>
+      </div>
+      <div id="server-preview" class="server-preview" hidden>
+        <p class="server-preview-title">Ответ сервера (dry_run=true)</p>
+        <p id="server-preview-text" class="muted"></p>
+      </div>
+    </section>
+
+    <section id="result" class="panel result-panel" aria-labelledby="result-heading" hidden>
+      <div class="panel-heading">
+        <div class="section-title"><span class="step">04</span>
+          <h2 id="result-heading">Результат</h2>
+        </div>
+      </div>
+      <div class="result-summary">
+        <div><strong id="result-ok">0</strong><span>обновлено</span></div>
+        <div><strong id="result-failed">0</strong><span>ошибок</span></div>
+      </div>
+      <div id="result-list-wrap" class="result-list-wrap" hidden>
+        <p class="result-list-title">Ошибки операций</p>
+        <ul id="result-list" class="result-list"></ul>
+      </div>
+    </section>
+
+    <p id="announcement" class="announcement" role="status" aria-live="polite"></p>
+  </main>
+  <footer class="page-footer"><span>московские события</span><span>Выбирайте главное. Цены — в один клик.</span>
+  </footer>
+</body>
+
+</html>
